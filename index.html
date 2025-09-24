@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>SciCalc Pro - Advanced Scientific Calculator</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    * {margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',Arial,sans-serif;}
+
+    body {
+      display:flex;justify-content:center;align-items:center;
+      min-height:100vh;
+      background:linear-gradient(135deg,#0f2027,#203a43,#2c5364);
+      padding:20px;
+    }
+
+    .calculator-container {
+      width:100%;max-width:900px;
+      display:flex;flex-direction:column;
+      background:rgba(255,255,255,0.05);
+      backdrop-filter:blur(20px);
+      border-radius:20px;
+      border:1px solid rgba(255,255,255,0.1);
+      box-shadow:0 10px 40px rgba(0,0,0,0.4);
+      overflow:hidden;
+    }
+
+    /* Header */
+    .calculator-header {
+      display:flex;justify-content:space-between;align-items:center;
+      padding:15px 25px;
+      background:rgba(255,255,255,0.05);
+      border-bottom:1px solid rgba(255,255,255,0.1);
+    }
+
+    .calculator-title {
+      color:#fff;font-size:1.4rem;font-weight:600;
+      display:flex;align-items:center;gap:10px;
+    }
+    .calculator-title i {color:#00e676;}
+
+    .mode-controls {display:flex;gap:10px;}
+    .mode-btn {
+      padding:6px 14px;border:none;cursor:pointer;
+      border-radius:20px;
+      background:rgba(255,255,255,0.1);color:#fff;
+      font-size:0.9rem;transition:.3s;
+    }
+    .mode-btn.active {
+      background:linear-gradient(135deg,#00e676,#76ff03);
+      color:#000;font-weight:600;
+      box-shadow:0 0 10px #00e676aa;
+    }
+
+    /* Display */
+    .display-container {
+      margin:20px;
+      padding:20px;
+      border-radius:15px;
+      background:rgba(0,0,0,0.4);
+      border:1px solid rgba(255,255,255,0.1);
+      box-shadow:inset 0 2px 10px rgba(0,0,0,0.3);
+    }
+    .expression-display {
+      min-height:28px;color:rgba(255,255,255,0.7);
+      font-size:1.1rem;margin-bottom:10px;
+      word-break:break-word;
+    }
+    .result-display {
+      min-height:50px;text-align:right;
+      font-size:2.4rem;font-weight:bold;color:#fff;
+    }
+
+    /* Buttons layout */
+    .button-sections {
+      display:grid;grid-template-columns:1fr 1fr;gap:20px;
+      padding:0 20px 20px;
+    }
+    .section-title {
+      font-size:1rem;color:#fff;margin-bottom:10px;
+      border-left:3px solid #00e676;padding-left:10px;
+    }
+    .basic-buttons,.scientific-buttons {
+      display:grid;gap:10px;
+    }
+    .basic-buttons {grid-template-columns:repeat(4,1fr);}
+    .scientific-buttons {grid-template-columns:repeat(5,1fr);}
+
+    button {
+      padding:16px;border:none;border-radius:12px;
+      font-size:1rem;font-weight:600;
+      cursor:pointer;transition:all .2s;
+      color:#fff;position:relative;overflow:hidden;
+    }
+    button:hover {transform:translateY(-2px);box-shadow:0 5px 15px rgba(0,0,0,0.3);}
+    button:active {transform:translateY(1px);}
+
+    .number {background:rgba(255,255,255,0.1);}
+    .operator {background:#ff9800;}
+    .function {background:#673ab7;}
+    .scientific {background:#009688;font-size:0.9rem;}
+    .memory {background:#9c27b0;}
+    .constant {background:#ffc107;color:#000;}
+    .equals {
+      grid-column:auto;
+      background:linear-gradient(135deg,#00c853,#64dd17);
+      font-size:1.2rem;
+    }
+    .clear,.delete {background:#f44336;}
+
+    /* History Panel */
+    .history-panel {
+      max-height:0;overflow:hidden;
+      margin:0 20px 20px;
+      border-radius:15px;
+      background:rgba(0,0,0,0.5);
+      border:1px solid rgba(255,255,255,0.1);
+      transition:max-height .4s ease;
+    }
+    .history-panel.open {max-height:220px;}
+    .history-header {
+      display:flex;justify-content:space-between;align-items:center;
+      padding:10px 15px;border-bottom:1px solid rgba(255,255,255,0.1);
+      color:#fff;
+    }
+    .history-list {padding:10px 15px;max-height:150px;overflow-y:auto;}
+    .history-item {
+      background:rgba(255,255,255,0.1);
+      padding:8px;border-radius:8px;
+      margin-bottom:8px;
+      color:#fff;font-size:0.9rem;
+    }
+    .empty-history {text-align:center;color:#bbb;font-style:italic;}
+
+    .history-btn {
+      background:rgba(255,255,255,0.1);border:none;
+      color:#fff;padding:5px 10px;border-radius:5px;cursor:pointer;
+      transition:.3s;
+    }
+    .history-btn:hover {background:rgba(255,255,255,0.2);}
+
+    /* Notification */
+    .notification {
+      position:fixed;top:20px;right:20px;
+      padding:12px 20px;border-radius:10px;
+      color:#fff;font-size:0.95rem;
+      background:rgba(76,175,80,0.9);
+      box-shadow:0 5px 15px rgba(0,0,0,0.3);
+      transform:translateX(150%);
+      transition:.3s;z-index:1000;
+    }
+    .notification.show {transform:translateX(0);}
+
+    /* Responsive */
+    @media(max-width:768px){
+      .button-sections{grid-template-columns:1fr;}
+      .scientific-buttons{grid-template-columns:repeat(4,1fr);}
+      .result-display{font-size:2rem;}
+    }
+    @media(max-width:480px){
+      .scientific-buttons{grid-template-columns:repeat(3,1fr);}
+      button{padding:14px 8px;font-size:0.9rem;}
+      .result-display{font-size:1.6rem;}
+    }
+  </style>
+</head>
+<body>
+    <div class="calculator-container">
+        <div class="calculator-header">
+            <div class="calculator-title">
+                <i class="fas fa-calculator"></i>
+                SciCalc Pro
+            </div>
+            <div class="mode-controls">
+                <button class="mode-btn active" id="degMode">DEG</button>
+                <button class="mode-btn" id="radMode">RAD</button>
+                <button class="mode-btn" id="shiftBtn">SHIFT</button>
+                <button class="mode-btn" id="historyToggle">
+                    <i class="fas fa-history"></i>
+                </button>
+            </div>
+        </div>
+        
+        <div class="calculator-body">
+            <div class="display-container">
+                <div class="expression-display" id="expressionDisplay"></div>
+                <div class="result-display" id="resultDisplay">0</div>
+            </div>
+            
+            <div class="button-sections">
+                <div class="basic-section">
+                    <div class="section-title">Basic Operations</div>
+                    <div class="basic-buttons">
+                        <button class="memory" data-action="mc">MC</button>
+                        <button class="memory" data-action="mr">MR</button>
+                        <button class="memory" data-action="m-plus">M+</button>
+                        <button class="memory" data-action="m-minus">M-</button>
+                        
+                        <button class="clear" data-action="clear">C</button>
+                        <button class="delete" data-action="delete"><i class="fas fa-backspace"></i></button>
+                        <button class="function" data-action="percentage">%</button>
+                        <button class="operator" data-operation="÷">÷</button>
+                        
+                        <button class="number" data-number="7">7</button>
+                        <button class="number" data-number="8">8</button>
+                        <button class="number" data-number="9">9</button>
+                        <button class="operator" data-operation="×">×</button>
+                        
+                        <button class="number" data-number="4">4</button>
+                        <button class="number" data-number="5">5</button>
+                        <button class="number" data-number="6">6</button>
+                        <button class="operator" data-operation="-">-</button>
+                        
+                        <button class="number" data-number="1">1</button>
+                        <button class="number" data-number="2">2</button>
+                        <button class="number" data-number="3">3</button>
+                        <button class="operator" data-operation="+">+</button>
+                        
+                        <button class="function" data-action="plus-minus">±</button>
+                        <button class="number" data-number="0">0</button>
+                        <button class="number" data-number=".">.</button>
+                        <button class="equals" data-action="calculate">=</button>
+                    </div>
+                </div>
+                
+                <div class="scientific-section">
+                    <div class="section-title">Scientific Functions</div>
+                    <div class="scientific-buttons">
+                        <button class="scientific" data-operation="sin">sin</button>
+                        <button class="scientific" data-operation="cos">cos</button>
+                        <button class="scientific" data-operation="tan">tan</button>
+                        <button class="scientific shift" data-operation="asin">sin⁻¹</button>
+                        <button class="scientific shift" data-operation="acos">cos⁻¹</button>
+                        
+                        <button class="scientific" data-operation="log">log</button>
+                        <button class="scientific" data-operation="ln">ln</button>
+                        <button class="scientific" data-operation="exp">e^x</button>
+                        <button class="scientific shift" data-operation="log2">log₂</button>
+                        <button class="scientific shift" data-operation="logy">logy</button>
+                        
+                        <button class="scientific" data-operation="√">√</button>
+                        <button class="scientific" data-operation="x²">x²</button>
+                        <button class="scientific" data-operation="x³">x³</button>
+                        <button class="scientific shift" data-operation="∛">∛</button>
+                        <button class="scientific shift" data-operation="^">x^y</button>
+                        
+                        <button class="scientific" data-operation="!">x!</button>
+                        <button class="scientific" data-operation="abs">|x|</button>
+                        <button class="scientific" data-operation="π">π</button>
+                        <button class="scientific shift" data-operation="e">e</button>
+                        <button class="scientific shift" data-operation="rand">RAND</button>
+                        
+                        <button class="function" data-operation="(">(</button>
+                        <button class="function" data-operation=")">)</button>
+                        <button class="scientific" data-operation="mod">mod</button>
+                        <button class="scientific shift" data-operation="10^x">10^x</button>
+                        <button class="scientific shift" data-operation="2^x">2^x</button>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="history-panel" id="historyPanel">
+                <div class="history-header">
+                    <div class="history-title">
+                        <i class="fas fa-history"></i>
+                        Calculation History
+                    </div>
+                    <div class="history-controls">
+                        <button class="history-btn" id="clearHistory">Clear</button>
+                        <button class="history-btn" id="closeHistory">Close</button>
+                    </div>
+                </div>
+                <div class="history-list" id="historyList">
+                    <div class="empty-history">No calculations yet</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="notification" id="notification">Calculation saved to history</div>
+
+    <script>
+        // Calculator state
+        let currentOperand = '0';
+        let expression = '';
+        let operation = null;
+        let resetScreen = false;
+        let calculationHistory = [];
+        let isRadians = false;
+        let isShiftMode = false;
+        let memory = 0;
+
+        // DOM Elements
+        const resultDisplay = document.getElementById('resultDisplay');
+        const expressionDisplay = document.getElementById('expressionDisplay');
+        const historyPanel = document.getElementById('historyPanel');
+        const historyList = document.getElementById('historyList');
+        const degModeButton = document.getElementById('degMode');
+        const radModeButton = document.getElementById('radMode');
+        const shiftButton = document.getElementById('shiftBtn');
+        const historyToggle = document.getElementById('historyToggle');
+        const clearHistoryButton = document.getElementById('clearHistory');
+        const closeHistoryButton = document.getElementById('closeHistory');
+        const notification = document.getElementById('notification');
+        const shiftButtons = document.querySelectorAll('.shift');
+
+        // Event Listeners
+        document.querySelectorAll('[data-number]').forEach(button => {
+            button.addEventListener('click', () => appendNumber(button.textContent));
+        });
+
+        document.querySelectorAll('[data-operation]').forEach(button => {
+            button.addEventListener('click', () => chooseOperation(button.dataset.operation));
+        });
+
+        document.querySelectorAll('[data-action]').forEach(button => {
+            button.addEventListener('click', () => handleAction(button.dataset.action));
+        });
+
+        degModeButton.addEventListener('click', () => setAngleMode(false));
+        radModeButton.addEventListener('click', () => setAngleMode(true));
+        shiftButton.addEventListener('click', toggleShiftMode);
+        historyToggle.addEventListener('click', toggleHistory);
+        clearHistoryButton.addEventListener('click', clearHistory);
+        closeHistoryButton.addEventListener('click', () => historyPanel.style.display = 'none');
+
+        // Keyboard support
+        document.addEventListener('keydown', handleKeyboardInput);
+
+        // Initialize
+        updateDisplay();
+        toggleShiftButtons();
+
+        // Functions
+        function appendNumber(number) {
+            if (currentOperand === '0' || resetScreen) {
+                currentOperand = number;
+                resetScreen = false;
+            } else {
+                if (number === '.' && currentOperand.includes('.')) return;
+                currentOperand += number;
+            }
+            updateDisplay();
+        }
+
+        function chooseOperation(op) {
+            if (currentOperand === '') return;
+            
+            // Handle special operations that don't need two operands
+            if (['sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'log', 'ln', 
+                 'exp', '√', 'x²', 'x³', '∛', '!', 'abs', 'π', 'e', 'mod',
+                 '10^x', '2^x', 'log2', 'logy', 'rand'].includes(op)) {
+                handleUnaryOperation(op);
+                return;
+            }
+            
+            if (operation !== null) {
+                calculate();
+            }
+            
+            operation = op;
+            expression = currentOperand + ' ' + op;
+            resetScreen = true;
+            updateDisplay();
+        }
+
+        function handleUnaryOperation(op) {
+            let computation;
+            const current = parseFloat(currentOperand);
+            
+            if (isNaN(current) && !['π', 'e', 'rand'].includes(op)) return;
+            
+            switch (op) {
+                case 'sin':
+                    computation = Math.sin(isRadians ? current : current * Math.PI / 180);
+                    expression = `sin(${currentOperand})`;
+                    break;
+                case 'cos':
+                    computation = Math.cos(isRadians ? current : current * Math.PI / 180);
+                    expression = `cos(${currentOperand})`;
+                    break;
+                case 'tan':
+                    computation = Math.tan(isRadians ? current : current * Math.PI / 180);
+                    expression = `tan(${currentOperand})`;
+                    break;
+                case 'asin':
+                    computation = isRadians ? Math.asin(current) : Math.asin(current) * 180 / Math.PI;
+                    expression = `asin(${currentOperand})`;
+                    break;
+                case 'acos':
+                    computation = isRadians ? Math.acos(current) : Math.acos(current) * 180 / Math.PI;
+                    expression = `acos(${currentOperand})`;
+                    break;
+                case 'log':
+                    computation = Math.log10(current);
+                    expression = `log(${currentOperand})`;
+                    break;
+                case 'ln':
+                    computation = Math.log(current);
+                    expression = `ln(${currentOperand})`;
+                    break;
+                case 'exp':
+                    computation = Math.exp(current);
+                    expression = `exp(${currentOperand})`;
+                    break;
+                case '√':
+                    computation = Math.sqrt(current);
+                    expression = `√(${currentOperand})`;
+                    break;
+                case 'x²':
+                    computation = Math.pow(current, 2);
+                    expression = `(${currentOperand})²`;
+                    break;
+                case 'x³':
+                    computation = Math.pow(current, 3);
+                    expression = `(${currentOperand})³`;
+                    break;
+                case '∛':
+                    computation = Math.cbrt(current);
+                    expression = `∛(${currentOperand})`;
+                    break;
+                case '^':
+                    computation = current; // Will be handled when second operand is entered
+                    expression = `(${currentOperand})^`;
+                    break;
+                case '!':
+                    computation = factorial(current);
+                    expression = `(${currentOperand})!`;
+                    break;
+                case 'abs':
+                    computation = Math.abs(current);
+                    expression = `|${currentOperand}|`;
+                    break;
+                case 'π':
+                    computation = Math.PI;
+                    expression = 'π';
+                    break;
+                case 'e':
+                    computation = Math.E;
+                    expression = 'e';
+                    break;
+                case 'mod':
+                    computation = current; // Will be handled when second operand is entered
+                    expression = `(${currentOperand}) mod`;
+                    break;
+                case '10^x':
+                    computation = Math.pow(10, current);
+                    expression = `10^(${currentOperand})`;
+                    break;
+                case '2^x':
+                    computation = Math.pow(2, current);
+                    expression = `2^(${currentOperand})`;
+                    break;
+                case 'log2':
+                    computation = Math.log2(current);
+                    expression = `log₂(${currentOperand})`;
+                    break;
+                case 'logy':
+                    computation = current; // Will be handled when second operand is entered
+                    expression = `log_(${currentOperand})`;
+                    break;
+                case 'rand':
+                    computation = Math.random();
+                    expression = 'rand()';
+                    break;
+                default:
+                    return;
+            }
+            
+            if (computation !== undefined) {
+                // Add to history
+                addToHistory(`${expression} = ${computation}`);
+                showNotification('Calculation saved to history');
+                
+                currentOperand = computation.toString();
+                expression = '';
+                updateDisplay();
+            }
+        }
+
+        function factorial(n) {
+            if (n < 0) return NaN;
+            if (n === 0 || n === 1) return 1;
+            let result = 1;
+            for (let i = 2; i <= n; i++) {
+                result *= i;
+            }
+            return result;
+        }
+
+        function calculate() {
+            if (operation === null) return;
+            
+            let computation;
+            const prev = parseFloat(expression.split(' ')[0]);
+            const current = parseFloat(currentOperand);
+            
+            if (isNaN(prev) || isNaN(current)) return;
+            
+            switch (operation) {
+                case '+':
+                    computation = prev + current;
+                    break;
+                case '-':
+                    computation = prev - current;
+                    break;
+                case '×':
+                    computation = prev * current;
+                    break;
+                case '÷':
+                    if (current === 0) {
+                        showNotification('Cannot divide by zero!', true);
+                        return;
+                    }
+                    computation = prev / current;
+                    break;
+                case '^':
+                    computation = Math.pow(prev, current);
+                    break;
+                case 'mod':
+                    computation = prev % current;
+                    break;
+                default:
+                    return;
+            }
+            
+            // Add to history
+            addToHistory(`${expression} ${currentOperand} = ${computation}`);
+            showNotification('Calculation saved to history');
+            
+            currentOperand = computation.toString();
+            operation = null;
+            expression = '';
+            resetScreen = true;
+            updateDisplay();
+        }
+
+        function handleAction(action) {
+            switch (action) {
+                case 'clear':
+                    clear();
+                    break;
+                case 'delete':
+                    deleteLast();
+                    break;
+                case 'percentage':
+                    percentage();
+                    break;
+                case 'plus-minus':
+                    toggleSign();
+                    break;
+                case 'calculate':
+                    calculate();
+                    break;
+                case 'mc':
+                    memoryClear();
+                    break;
+                case 'mr':
+                    memoryRecall();
+                    break;
+                case 'm-plus':
+                    memoryAdd();
+                    break;
+                case 'm-minus':
+                    memorySubtract();
+                    break;
+            }
+        }
+
+        function clear() {
+            currentOperand = '0';
+            expression = '';
+            operation = null;
+            updateDisplay();
+        }
+
+        function deleteLast() {
+            if (currentOperand.length === 1) {
+                currentOperand = '0';
+            } else {
+                currentOperand = currentOperand.slice(0, -1);
+            }
+            updateDisplay();
+        }
+
+        function percentage() {
+            currentOperand = (parseFloat(currentOperand) / 100).toString();
+            updateDisplay();
+        }
+
+        function toggleSign() {
+            currentOperand = (parseFloat(currentOperand) * -1).toString();
+            updateDisplay();
+        }
+
+        function setAngleMode(radians) {
+            isRadians = radians;
+            degModeButton.classList.toggle('active', !radians);
+            radModeButton.classList.toggle('active', radians);
+            showNotification(`Angle mode: ${radians ? 'RAD' : 'DEG'}`);
+        }
+
+        function toggleShiftMode() {
+            isShiftMode = !isShiftMode;
+            shiftButton.classList.toggle('active', isShiftMode);
+            shiftButton.classList.toggle('shift-active', isShiftMode);
+            toggleShiftButtons();
+            showNotification(`Shift mode ${isShiftMode ? 'ON' : 'OFF'}`);
+        }
+
+        function toggleShiftButtons() {
+            shiftButtons.forEach(button => {
+                button.style.display = isShiftMode ? 'flex' : 'none';
+            });
+        }
+
+        function toggleHistory() {
+            historyPanel.style.display = historyPanel.style.display === 'block' ? 'none' : 'block';
+        }
+
+        function memoryClear() {
+            memory = 0;
+            showNotification('Memory cleared');
+        }
+
+        function memoryRecall() {
+            currentOperand = memory.toString();
+            updateDisplay();
+            showNotification('Memory recalled');
+        }
+
+        function memoryAdd() {
+            memory += parseFloat(currentOperand) || 0;
+            showNotification('Added to memory');
+        }
+
+        function memorySubtract() {
+            memory -= parseFloat(currentOperand) || 0;
+            showNotification('Subtracted from memory');
+        }
+
+        function updateDisplay() {
+            resultDisplay.textContent = currentOperand;
+            expressionDisplay.textContent = expression;
+        }
+
+        function addToHistory(calculation) {
+            calculationHistory.unshift(calculation);
+            if (calculationHistory.length > 10) {
+                calculationHistory.pop();
+            }
+            updateHistoryDisplay();
+        }
+
+        function updateHistoryDisplay() {
+            historyList.innerHTML = '';
+            
+            if (calculationHistory.length === 0) {
+                historyList.innerHTML = '<div class="empty-history">No calculations yet</div>';
+                return;
+            }
+            
+            calculationHistory.forEach(item => {
+                const historyItem = document.createElement('div');
+                historyItem.classList.add('history-item');
+                historyItem.textContent = item;
+                historyList.appendChild(historyItem);
+            });
+        }
+
+        function clearHistory() {
+            calculationHistory = [];
+            updateHistoryDisplay();
+            showNotification('History cleared');
+        }
+
+        function showNotification(message, isError = false) {
+            notification.textContent = message;
+            notification.style.background = isError 
+                ? 'rgba(244, 67, 54, 0.9)' 
+                : 'rgba(76, 175, 80, 0.9)';
+            
+            notification.classList.add('show');
+            
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, 3000);
+        }
+
+        function handleKeyboardInput(e) {
+            if ((e.key >= '0' && e.key <= '9') || e.key === '.') {
+                appendNumber(e.key);
+            } else if (e.key === '+' || e.key === '-' || e.key === '*' || e.key === '/') {
+                let operation;
+                switch (e.key) {
+                    case '+': operation = '+'; break;
+                    case '-': operation = '-'; break;
+                    case '*': operation = '×'; break;
+                    case '/': operation = '÷'; break;
+                }
+                chooseOperation(operation);
+            } else if (e.key === 'Enter' || e.key === '=') {
+                e.preventDefault();
+                calculate();
+            } else if (e.key === 'Escape') {
+                clear();
+            } else if (e.key === 'Backspace') {
+                deleteLast();
+            } else if (e.key === 'p' || e.key === 'P') {
+                chooseOperation('π');
+            } else if (e.key === 'e' || e.key === 'E') {
+                chooseOperation('e');
+            } else if (e.key === 's' || e.key === 'S') {
+                toggleShiftMode();
+            }
+        }
+    </script>
+</body>
+</html>
